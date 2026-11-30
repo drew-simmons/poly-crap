@@ -9,6 +9,7 @@ same installed per-project or globally.
     check         report the binary, the detected stack, and coverage reports
     install       install the poly-crap binary (network; asks first)
     scan          run the scan, optionally gated
+    hook          Claude Code Stop hook: block on changed functions over the gate
     baseline      write a baseline JSON to compare later runs against
     self-install  copy this skill into your global skills directory
 
@@ -32,6 +33,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 INSTALLER = (
@@ -153,8 +155,8 @@ def source_root() -> Path | None:
 
 
 def find_binary() -> str | None:
-    """Prefer poly-crap on PATH; fall back to a local debug/release build."""
-    found = shutil.which("poly-crap")
+    """$POLY_CRAP_BIN, then poly-crap on PATH, then a local debug/release build."""
+    found = os.environ.get("POLY_CRAP_BIN") or shutil.which("poly-crap")
     if found:
         return found
     root = repo_root()
@@ -192,6 +194,102 @@ def coverage_args(ns, root: Path) -> list[str]:
     """
     reports = [Path(c) for c in ns.coverage] if ns.coverage else detect_coverage(root)
     return [arg for r in reports for arg in ("--coverage", str(r))]
+
+
+# ---------------------------------------------------------------- stop hook
+
+# Claude Code reads exit 2 from a Stop hook as "keep working" and feeds stderr
+# back to the model. After this many blocks in one session the hook lets the
+# stop through, so a function Claude cannot fix never traps the session.
+HOOK_BLOCK_LIMIT = 2
+
+
+def read_hook_payload() -> dict:
+    try:
+        payload = json.loads(sys.stdin.read() or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def hook_counter(session_id: str) -> Path:
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", session_id) or "default"
+    return Path(tempfile.gettempdir()) / f"poly-crap-hook-{safe}"
+
+
+def bump_blocks(counter: Path) -> int:
+    try:
+        blocks = int(counter.read_text()) + 1
+    except (OSError, ValueError):
+        blocks = 1
+    counter.write_text(str(blocks))
+    return blocks
+
+
+def default_base() -> str:
+    """origin's default branch when it is known, else `main`."""
+    out = sh(["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"])
+    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else "main"
+
+
+def hook_pass(message: str) -> int:
+    print(f"poly-crap hook: {message}", file=sys.stderr)
+    return 0
+
+
+def run_coverage(command: str, root: Path) -> bool:
+    out = subprocess.run(
+        command, shell=True, cwd=root, capture_output=True, text=True, check=False
+    )
+    return out.returncode == 0
+
+
+def supports_config_ref(binary: str) -> bool:
+    return "--config-ref" in sh([binary, "--help"]).stdout
+
+
+def hook_args(ns, root: Path, base: str, binary: str) -> list[str]:
+    args = ["--path", str(root), "--diff-base", base]
+    if supports_config_ref(binary):
+        args += ["--config-ref", base]
+    else:
+        print(
+            "poly-crap hook: this binary predates --config-ref, so the "
+            "working-tree .poly-crap.toml applies; upgrade with `install --force`",
+            file=sys.stderr,
+        )
+    args += ["--fail-above", "--color", "never"]
+    return args + coverage_args(ns, root) + ns.extra
+
+
+def cmd_hook(ns) -> int:
+    payload = read_hook_payload()
+    counter = hook_counter(str(payload.get("session_id", "")))
+    root = git_toplevel()
+    binary = find_binary()
+    if root is None or binary is None:
+        return hook_pass("skipped: needs a Git repository and the poly-crap binary")
+    if ns.coverage_cmd and not run_coverage(ns.coverage_cmd, root):
+        return hook_pass(f"skipped: coverage command failed: {ns.coverage_cmd}")
+    base = ns.base or default_base()
+    out = sh([binary, *hook_args(ns, root, base, binary)])
+    if out.returncode != 1:
+        counter.unlink(missing_ok=True)
+        return 0 if out.returncode == 0 else hook_pass(f"skipped: {out.stderr.strip()}")
+    if bump_blocks(counter) > HOOK_BLOCK_LIMIT:
+        counter.unlink(missing_ok=True)
+        return hook_pass(
+            f"gate still failing after {HOOK_BLOCK_LIMIT} blocks; letting the stop through"
+        )
+    print(
+        f"poly-crap: functions changed since {base} exceed the CRAP threshold.\n"
+        "Why it matters: complex code with untested paths is where regressions hide.\n"
+        "Fix it: add tests that assert behavior on the uncovered lines below, "
+        "or split the function. Do not raise the threshold or add --allow.\n",
+        file=sys.stderr,
+    )
+    print(out.stdout, file=sys.stderr)
+    return 2
 
 
 # ---------------------------------------------------------------- scan mode
@@ -951,6 +1049,65 @@ def scenario_exit_codes(c: Checks) -> None:
     c.eq("--help lists --diff-base", "--diff-base" in stdout, True)
 
 
+def run_hook(session: str, *extra: str):
+    env = {
+        **os.environ,
+        "POLY_CRAP_BIN": str(bin_path()),
+        "TMPDIR": str(FIXTURE / ".hook"),
+    }
+    payload = json.dumps({"session_id": session, "stop_hook_active": False})
+    out = subprocess.run(
+        [
+            sys.executable,
+            str(Path(__file__).resolve()),
+            "hook",
+            "--base",
+            "main",
+            *extra,
+        ],
+        input=payload,
+        capture_output=True,
+        text=True,
+        cwd=FIXTURE,
+        env=env,
+        check=False,
+    )
+    return out.returncode, out.stderr
+
+
+def scenario_hook(c: Checks) -> None:
+    print("\n[11] Stop hook and --config-ref")
+    (FIXTURE / ".hook").mkdir(exist_ok=True)
+    code, stderr = run_hook("smoke")
+    c.eq("hook blocks a changed function over the gate", code, 2)
+    c.eq("hook names the failing function", "simple" in stderr, True)
+    c.eq("hook says how to fix it", "add tests that assert behavior" in stderr, True)
+    c.eq("hook blocks a second time", run_hook("smoke")[0], 2)
+    c.eq("hook lets the third stop through", run_hook("smoke")[0], 0)
+    c.eq(
+        "hook passes when the change is under the gate",
+        run_hook("other", "--threshold", "50")[0],
+        0,
+    )
+    (FIXTURE / ".poly-crap.toml").write_text("threshold = 100\n")
+    try:
+        c.eq(
+            "working-tree config can loosen a plain run",
+            crap("--diff-base", "main", "--fail-above")[0],
+            0,
+        )
+        c.eq(
+            "--config-ref main restores the committed gate",
+            crap("--diff-base", "main", "--config-ref", "main", "--fail-above")[0],
+            1,
+        )
+        c.eq(
+            "hook ignores the loosened working-tree config", run_hook("loosened")[0], 2
+        )
+    finally:
+        (FIXTURE / ".poly-crap.toml").unlink()
+
+
 def cmd_smoke(ns) -> int:
     build()
     write_fixture()
@@ -964,6 +1121,7 @@ def cmd_smoke(ns) -> int:
         scenario_baseline,
         scenario_exit_codes,
         scenario_auto_discovery,
+        scenario_hook,
     ):
         fn(c)
     print(f"\n{c.count - len(c.failures)}/{c.count} checks passed")
@@ -1043,6 +1201,14 @@ def main() -> int:
     # extra=["4"] and unknown=["--jobs"], which then reassemble out of order.
     # Letting parse_known_args collect the lot keeps flags and values together.
     scan.set_defaults(func=cmd_scan, forward=True)
+
+    hook = sub.add_parser(
+        "hook", help="Claude Code Stop hook: block on changed functions over the gate"
+    )
+    hook.add_argument("--base", help="revision to diff and read config from")
+    hook.add_argument("--coverage", action="append")
+    hook.add_argument("--coverage-cmd", help="shell command that refreshes coverage")
+    hook.set_defaults(func=cmd_hook, forward=True)
 
     base = sub.add_parser("baseline", help="write a baseline JSON")
     base.add_argument("--out", default="poly-crap-baseline.json")
