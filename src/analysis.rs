@@ -680,13 +680,12 @@ fn assigned_class_name<'tree>(node: Node<'tree>, language: Language) -> Option<N
     parent.child_by_field_name(spec.name_field)
 }
 
+/// The implementing type without its generic arguments, so
+/// `impl<'a, W: Write> Buffer<'a, W> where W: Send` reads as `Buffer`.
 fn impl_name(node: Node<'_>, source: &[u8]) -> Option<String> {
-    let header = text(node, source)?.split('{').next()?.trim();
-    header
-        .strip_prefix("impl")
-        .map(str::trim)
-        .and_then(|value| value.split_whitespace().last())
-        .map(str::to_string)
+    let self_type = text(node.child_by_field_name("type")?, source)?;
+    let name = self_type.split('<').next()?.trim();
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 fn is_java_callable(node: Node<'_>, language: Language) -> bool {
@@ -947,6 +946,19 @@ mod tests {
         );
         assert_eq!(units[0].symbol, "Thing::run");
         assert_eq!(units[0].complexity, 3.0);
+    }
+
+    #[test]
+    fn rust_generic_impl_is_named_by_its_type() {
+        let units = analyze(
+            "rs",
+            concat!(
+                "impl<'a, W: Write> Buffer<'a, W> { fn poll(&self) {} }\n",
+                "impl<T> Show for Wrap<T> where T: Debug { fn fmt(&self) {} }\n",
+            ),
+        );
+        let symbols: Vec<_> = units.iter().map(|unit| unit.symbol.as_str()).collect();
+        assert_eq!(symbols, ["Buffer::poll", "Wrap::fmt"]);
     }
 
     #[test]
