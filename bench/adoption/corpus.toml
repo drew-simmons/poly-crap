@@ -1,0 +1,98 @@
+# Corpus for the adoption eval. The split is fixed here before any results are
+# seen: tune repos drive the hill climb, held-out repos are scored once.
+#
+# Coverage commands run at the snapshot with $SNAPSHOT_DATE set to its commit
+# date. Tools that resolve dependencies fresh pin to it, since a year-newer
+# pytest can fail on year-old tests.
+
+horizon_days = 365
+seed = 20261130
+bootstrap = 1000
+
+# A commit is a bug fix when its subject matches fix_pattern and not
+# skip_pattern. Both are case-insensitive Python regexes. A Conventional
+# Commits type other than fix (feat, refactor, ...) or a reformat is not a bug
+# fix, whatever else the subject says: axios's prettier commit touched 185
+# functions under "feat: ... fix all issues".
+fix_pattern = '\b(fix(es|ed)?|bug(s|fix)?|regress(ion)?|crash(es)?|panic(s)?|broken|incorrect(ly)?|wrong)\b'
+skip_pattern = '^(feat|refactor|chore|style|test|docs|build|ci|perf)(\([^)]*\))?!?:|\b(typo|lint|clippy|ci|docs?|readme|changelog|format(ting)?|prettier|reformat|spelling|deps?|dependabot|bump)\b'
+
+[[repo]]
+name = "click"
+url = "https://github.com/pallets/click"
+language = "python"
+split = "tune"
+coverage = "uv venv -q --clear .venv && uv pip install -q --exclude-newer \"$SNAPSHOT_DATE\" --python .venv -e . pytest coverage && .venv/bin/coverage run --source=src -m pytest -q tests; .venv/bin/coverage lcov -q -o coverage.lcov"
+report = "coverage.lcov"
+
+[[repo]]
+name = "rich"
+url = "https://github.com/Textualize/rich"
+language = "python"
+split = "heldout"
+coverage = "uv venv -q --clear .venv && uv pip install -q --exclude-newer \"$SNAPSHOT_DATE\" --python .venv -e . pytest coverage attrs && .venv/bin/coverage run --source=rich -m pytest -q tests; .venv/bin/coverage lcov -q -o coverage.lcov"
+report = "coverage.lcov"
+
+[[repo]]
+name = "cobra"
+url = "https://github.com/spf13/cobra"
+language = "go"
+split = "tune"
+coverage = "go test -coverprofile=coverage.out ./..."
+report = "coverage.out"
+
+[[repo]]
+name = "chi"
+url = "https://github.com/go-chi/chi"
+language = "go"
+split = "heldout"
+coverage = "go test -coverprofile=coverage.out ./..."
+report = "coverage.out"
+
+[[repo]]
+name = "fd"
+url = "https://github.com/sharkdp/fd"
+language = "rust"
+split = "tune"
+coverage = "cargo llvm-cov --locked --lcov --output-path coverage.lcov"
+report = "coverage.lcov"
+
+[[repo]]
+name = "ripgrep"
+url = "https://github.com/BurntSushi/ripgrep"
+language = "rust"
+split = "heldout"
+coverage = "cargo llvm-cov --locked --workspace --ignore-run-fail --lcov --output-path coverage.lcov"
+report = "coverage.lcov"
+
+[[repo]]
+name = "zod"
+url = "https://github.com/colinhacks/zod"
+language = "typescript"
+split = "tune"
+coverage = "pnpm install --frozen-lockfile --ignore-scripts && pnpm add -w -D @vitest/coverage-v8@$(node -p \"require('vitest/package.json').version\") --ignore-scripts && pnpm vitest run --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage"
+report = "coverage/lcov.info"
+
+[[repo]]
+name = "axios"
+url = "https://github.com/axios/axios"
+language = "javascript"
+split = "heldout"
+coverage = "npm ci --ignore-scripts && npx --yes c8 --reporter=lcov npx mocha --exit 'test/unit/**/*.js'"
+report = "coverage/lcov.info"
+
+[[repo]]
+name = "jsoup"
+url = "https://github.com/jhy/jsoup"
+language = "java"
+split = "tune"
+coverage = "mvn -q org.jacoco:jacoco-maven-plugin:prepare-agent test jacoco:report"
+report = "target/site/jacoco/jacoco.xml"
+
+[[repo]]
+name = "gson"
+url = "https://github.com/google/gson"
+language = "java"
+split = "heldout"
+coverage = "mvn -q org.jacoco:jacoco-maven-plugin:prepare-agent test jacoco:report"
+report = "gson/target/site/jacoco/jacoco.xml"

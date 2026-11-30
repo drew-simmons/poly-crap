@@ -33,8 +33,15 @@ jobs:
             | sh
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Gate changed functions
-        run: poly-crap --diff-base "origin/${{ github.base_ref }}" --fail-above --color always
+        run: |
+          base="origin/${{ github.base_ref }}"
+          poly-crap --diff-base "$base" --config-ref "$base" --fail-above --color always
 ```
+
+`--config-ref` reads `.poly-crap.toml` from the target branch, so a pull
+request that raises the threshold or adds an allow entry is still judged by
+the rules it is asking to change. To gate a coding agent before it pushes, see
+[Agent loops](/gating/agent-loops).
 
 :::tip
 Actions renders colors in its logs but is not a terminal, so `--color always`
