@@ -94,6 +94,11 @@ struct Cli {
     #[arg(long, value_name = "REV", conflicts_with = "baseline")]
     diff_base: Option<String>,
 
+    /// Read `.poly-crap.toml` as committed at this Git revision instead of
+    /// from the working tree, so a change cannot loosen its own gate.
+    #[arg(long, value_name = "REV")]
+    config_ref: Option<String>,
+
     /// Exit 1 when a CRAP score rises from the baseline.
     #[arg(long, requires = "baseline")]
     fail_regression: bool,
@@ -201,7 +206,7 @@ fn collect_entries(cli: &Cli, config: &EffectiveConfig) -> Result<Collected> {
 }
 
 fn effective_config(cli: &Cli) -> Result<EffectiveConfig> {
-    let file_config = config::load(&cli.path)?;
+    let file_config = load_file_config(cli)?;
     let overrides = Overrides {
         languages: cli.language.clone(),
         coverage: cli.coverage.clone(),
@@ -223,6 +228,21 @@ fn effective_config(cli: &Cli) -> Result<EffectiveConfig> {
     let mut effective = EffectiveConfig::new(file_config, overrides);
     discover_missing_coverage(cli, &mut effective);
     Ok(effective)
+}
+
+fn load_file_config(cli: &Cli) -> Result<config::Config> {
+    match &cli.config_ref {
+        Some(revision) => committed_config(&cli.path, revision),
+        None => config::load(&cli.path),
+    }
+}
+
+fn committed_config(path: &Path, revision: &str) -> Result<config::Config> {
+    let origin = format!(".poly-crap.toml at {revision}");
+    git_diff::config_at(path, revision)?.map_or_else(
+        || Ok(config::Config::default()),
+        |raw| config::parse(&raw, &origin),
+    )
 }
 
 /// Fill in default-location reports when the CLI and the config name none.

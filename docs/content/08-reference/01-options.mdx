@@ -22,6 +22,10 @@ on when either side sets it.
   [Allow lists](/scope/excludes-and-allow-lists#allow-lists).
 - `--diff-base <REV>`. Scores only functions changed since the merge base with
   `REV`. Command line only.
+- `--config-ref <REV>`. Reads `.poly-crap.toml` as committed at `REV` instead
+  of from the working tree, so a change cannot loosen its own gate. The search
+  walks up from `--path` to the repository root at `REV`; if no directory has
+  the file there, the defaults apply. Command line only.
 
 ## Coverage
 

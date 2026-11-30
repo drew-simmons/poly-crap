@@ -446,3 +446,77 @@ fn rejects_invalid_git_inputs_and_baseline_pairs() {
             "--diff-base cannot be combined with fail-regression",
         ));
 }
+
+const RISKY_PY: &str = "def risky(a, b, c):\n    if a:\n        if b:\n            if c:\n                return 1\n    return 0\n";
+
+fn gate(directory: &Path, extra: &[&str]) -> assert_cmd::assert::Assert {
+    let mut command = poly_crap();
+    command.args([
+        "--path",
+        directory.to_str().unwrap(),
+        "--no-auto-coverage",
+        "--fail-above",
+    ]);
+    command.args(extra);
+    command.assert()
+}
+
+#[test]
+fn config_ref_ignores_a_threshold_loosened_on_the_branch() {
+    let dir = tempfile::tempdir().unwrap();
+    init(dir.path());
+    write(&dir.path().join("app.py"), RISKY_PY);
+    write(&dir.path().join(".poly-crap.toml"), "threshold = 5\n");
+    commit_all(dir.path(), "base");
+    git(dir.path(), &["checkout", "-b", "topic"]);
+    write(&dir.path().join(".poly-crap.toml"), "threshold = 100\n");
+    commit_all(dir.path(), "loosen");
+
+    gate(dir.path(), &[]).code(0);
+    gate(dir.path(), &["--config-ref", "main"]).code(1);
+}
+
+#[test]
+fn config_ref_uses_defaults_when_the_revision_has_no_config() {
+    let dir = tempfile::tempdir().unwrap();
+    init(dir.path());
+    write(&dir.path().join("app.py"), RISKY_PY);
+    commit_all(dir.path(), "base");
+    git(dir.path(), &["checkout", "-b", "topic"]);
+    write(&dir.path().join(".poly-crap.toml"), "allow = [\"risky\"]\n");
+
+    gate(dir.path(), &[]).code(0);
+    gate(dir.path(), &["--config-ref", "main"]).code(1);
+}
+
+#[test]
+fn config_ref_searches_up_to_the_repository_root() {
+    let dir = tempfile::tempdir().unwrap();
+    init(dir.path());
+    let package = dir.path().join("pkg");
+    write(&package.join("app.py"), RISKY_PY);
+    write(&dir.path().join(".poly-crap.toml"), "threshold = 100\n");
+    commit_all(dir.path(), "base");
+    write(&dir.path().join(".poly-crap.toml"), "threshold = 5\n");
+
+    gate(&package, &[]).code(1);
+    gate(&package, &["--config-ref", "HEAD"]).code(0);
+}
+
+#[test]
+fn config_ref_rejects_unknown_revisions_and_non_repositories() {
+    let dir = tempfile::tempdir().unwrap();
+    write(&dir.path().join("app.py"), RISKY_PY);
+    gate(dir.path(), &["--config-ref", "main"])
+        .code(2)
+        .stderr(predicate::str::contains("not in a Git repository"));
+
+    init(dir.path());
+    commit_all(dir.path(), "base");
+    gate(dir.path(), &["--config-ref", "missing"])
+        .code(2)
+        .stderr(predicate::str::contains("invalid --config-ref 'missing'"));
+    gate(dir.path(), &["--config-ref=-evil"])
+        .code(2)
+        .stderr(predicate::str::contains("cannot start with '-'"));
+}
