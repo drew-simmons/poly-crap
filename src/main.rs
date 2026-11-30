@@ -9,7 +9,7 @@ use poly_crap::report::{self, OutputFormat, Presentation, SortOrder};
 use poly_crap::style::{self, ColorMode, Theme};
 use poly_crap::{
     Analysis, analyze_paths, analyze_tree, discover_reports, merge, merge_selected,
-    parse_coverage_files,
+    parse_coverage_files, resolve_go_imports,
 };
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -191,7 +191,7 @@ fn collect_entries(cli: &Cli, config: &EffectiveConfig) -> Result<Collected> {
     let (analysis, diff) = analyze_sources(cli, config)?;
     warn_diagnostics(&analysis, stderr);
     warn_stale_coverage(&config.coverage, &analysis, stderr);
-    let merged = merge_sources(analysis, config, diff.is_some(), stderr)?;
+    let merged = merge_sources(analysis, config, &cli.path, diff.is_some(), stderr)?;
     let entries = gate_entries(merged.entries, &cli.path, config)?;
     Ok(Collected {
         entries,
@@ -371,10 +371,11 @@ fn modification_time(path: &Path) -> Option<SystemTime> {
 fn merge_sources(
     analysis: Analysis,
     config: &EffectiveConfig,
+    root: &Path,
     selected: bool,
     theme: Theme,
 ) -> Result<poly_crap::MergeResult> {
-    let coverage = parse_coverage_files(&config.coverage)?;
+    let coverage = resolve_go_imports(parse_coverage_files(&config.coverage)?, root);
     let merged = merge_for_scope(analysis, &coverage, config, selected);
     warn_coverage_scope(&merged, theme);
     Ok(merged)

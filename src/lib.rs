@@ -53,6 +53,6 @@ pub mod style;
 pub mod table;
 
 pub use analysis::{Analysis, analyze_paths, analyze_tree};
-pub use coverage::{CoverageMap, discover_reports, parse_coverage_files};
+pub use coverage::{CoverageMap, discover_reports, parse_coverage_files, resolve_go_imports};
 pub use merge::{MergeResult, merge, merge_selected};
 pub use model::{Entry, Language, MissingCoveragePolicy};

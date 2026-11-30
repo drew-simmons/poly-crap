@@ -701,3 +701,34 @@ fn malformed_coverage_exits_two() {
         .code(2)
         .stderr(predicate::str::contains("unknown coverage format"));
 }
+
+#[test]
+fn go_profile_matches_files_in_the_module_root_package() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        &dir.path().join("go.mod"),
+        "module example.com/tool\n\ngo 1.22\n",
+    );
+    write(
+        &dir.path().join("cmd.go"),
+        "package tool\n\nfunc Pick(x bool) int {\n\tif x {\n\t\treturn 1\n\t}\n\treturn 0\n}\n",
+    );
+    write(
+        &dir.path().join("coverage.out"),
+        "mode: set\nexample.com/tool/cmd.go:3.24,4.7 1 1\nexample.com/tool/cmd.go:4.7,6.3 1 1\nexample.com/tool/cmd.go:7.2,7.10 1 1\n",
+    );
+    for path in [dir.path().to_path_buf(), Path::new(".").to_path_buf()] {
+        let mut command = poly_crap();
+        if path == Path::new(".") {
+            command.current_dir(dir.path());
+        }
+        let output = command
+            .args(["--path", path.to_str().unwrap(), "--format", "json"])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(report["entries"][0]["coverage"], 100.0, "--path {path:?}");
+        assert_eq!(report["diagnostics"]["source_only_count"], 0);
+    }
+}
