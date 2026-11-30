@@ -198,3 +198,8 @@ debug/
 node_modules/
 .blume/
 .blume-verify/
+
+.agents
+!.agents/skills/poly-crap
+.claude
+!.claude/skills/poly-crap
