@@ -24,6 +24,14 @@ Every file of a language failed to parse, which usually means the files are
 not what their extension says, or use syntax the grammar does not know. A
 single unparseable file only warns.
 
+## `has syntax errors from line N; scored the X of Y functions outside them`
+
+The grammar rejected part of the file. Poly-crap scores every function the
+error does not touch and leaves out the rest. A grammar can lag its language:
+the TypeScript grammar does not yet know the `in` and `out` variance
+annotations on type parameters, such as `interface Box<out T>`, so a file that
+uses them warns while its functions are still scored.
+
 ## `invalid Git diff base 'main'`
 
 The revision does not exist locally. In CI, check out with full history and

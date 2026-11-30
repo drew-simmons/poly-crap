@@ -33,6 +33,7 @@ struct Discovered {
 struct FileAnalysis {
     units: Vec<CodeUnit>,
     diagnostic: Option<Diagnostic>,
+    parsed: bool,
 }
 
 struct UnitSpec<'tree> {
@@ -150,12 +151,11 @@ fn add_file_result(analysis: &mut Analysis, result: Result<FileAnalysis>) {
 }
 
 fn add_file_analysis(analysis: &mut Analysis, file: FileAnalysis) {
-    if let Some(diagnostic) = file.diagnostic {
-        analysis.diagnostics.push(diagnostic);
-        return;
+    analysis.diagnostics.extend(file.diagnostic);
+    if file.parsed {
+        analysis.parsed_files += 1;
+        analysis.units.extend(file.units);
     }
-    analysis.parsed_files += 1;
-    analysis.units.extend(file.units);
 }
 
 fn sort_analysis(analysis: &mut Analysis) {
@@ -236,24 +236,13 @@ fn analyze_file(path: &Path, language: Language) -> Result<FileAnalysis> {
     let tree = parser
         .parse(&source, None)
         .ok_or_else(|| anyhow!("parser returned no tree for {}", path.display()))?;
-    if tree.root_node().has_error() {
-        return Ok(FileAnalysis {
-            units: Vec::new(),
-            diagnostic: Some(Diagnostic {
-                kind: "parse".into(),
-                message: format!(
-                    "skipped {} because its syntax tree has errors",
-                    path.display()
-                ),
-                file: Some(path.to_path_buf()),
-            }),
-        });
-    }
-
+    let root = tree.root_node();
     let bytes = source.as_bytes();
     let mut specs = Vec::new();
-    collect_units(tree.root_node(), language, bytes, &mut specs);
-    let units = specs
+    collect_units(root, language, bytes, &mut specs);
+    let found = specs.len();
+    specs.retain(|spec| outside_syntax_errors(spec.node));
+    let units: Vec<_> = specs
         .into_iter()
         .map(|spec| CodeUnit {
             language,
@@ -264,10 +253,60 @@ fn analyze_file(path: &Path, language: Language) -> Result<FileAnalysis> {
             complexity: complexity(spec.node, bytes) as f64,
         })
         .collect();
+    let diagnostic = root
+        .has_error()
+        .then(|| syntax_diagnostic(path, root, units.len(), found));
     Ok(FileAnalysis {
+        parsed: !root.has_error() || !units.is_empty(),
         units,
-        diagnostic: None,
+        diagnostic,
     })
+}
+
+/// A grammar can lag the language: tree-sitter-typescript 0.23 rejects the
+/// `in`/`out` variance annotations of TypeScript 4.7. A function untouched by
+/// the error still parses exactly, so it is scored rather than losing the file.
+fn outside_syntax_errors(node: Node<'_>) -> bool {
+    let mut ancestor = node.parent();
+    while let Some(current) = ancestor {
+        if current.is_error() {
+            return false;
+        }
+        ancestor = current.parent();
+    }
+    !node.has_error()
+}
+
+fn syntax_diagnostic(path: &Path, root: Node<'_>, kept: usize, found: usize) -> Diagnostic {
+    let message = if kept == 0 {
+        format!(
+            "skipped {} because its syntax tree has errors",
+            path.display()
+        )
+    } else {
+        format!(
+            "{} has syntax errors from line {}; scored the {kept} of {found} functions outside them",
+            path.display(),
+            first_error_line(root)
+        )
+    };
+    Diagnostic {
+        kind: "parse".into(),
+        message,
+        file: Some(path.to_path_buf()),
+    }
+}
+
+fn first_error_line(node: Node<'_>) -> usize {
+    let mut current = node;
+    while !(current.is_error() || current.is_missing()) {
+        let mut cursor = current.walk();
+        let Some(child) = current.children(&mut cursor).find(Node::has_error) else {
+            break;
+        };
+        current = child;
+    }
+    current.start_position().row + 1
 }
 
 fn collect_units<'tree>(
@@ -804,6 +843,38 @@ mod tests {
         fs::write(&path, source).unwrap();
         let language = Language::from_path(&path).unwrap();
         analyze_file(&path, language).unwrap().units
+    }
+
+    #[test]
+    fn functions_outside_a_syntax_error_are_still_scored() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("schemas.ts");
+        fs::write(
+            &path,
+            concat!(
+                "export interface Box<out T = unknown> { value: T }\n",
+                "export function pick(a: boolean, b: boolean) { if (a && b) { return 1; } return 0; }\n",
+            ),
+        )
+        .unwrap();
+        let file = analyze_file(&path, Language::TypeScript).unwrap();
+        assert!(file.parsed);
+        let symbols: Vec<_> = file.units.iter().map(|unit| unit.symbol.as_str()).collect();
+        assert_eq!(symbols, ["pick"]);
+        assert_eq!(file.units[0].complexity, 3.0);
+        let message = file.diagnostic.unwrap().message;
+        assert!(message.contains("syntax errors from line 1"), "{message}");
+        assert!(message.contains("scored the 1 of 1 functions"), "{message}");
+    }
+
+    #[test]
+    fn a_file_with_nothing_outside_its_errors_is_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bad.js");
+        fs::write(&path, "function {\n").unwrap();
+        let file = analyze_file(&path, Language::JavaScript).unwrap();
+        assert!(!file.parsed);
+        assert!(file.diagnostic.unwrap().message.starts_with("skipped "));
     }
 
     #[test]
