@@ -142,7 +142,7 @@ def read_json(path: Path):
 
 def write_json(path: Path, value) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=1, sort_keys=True))
+    path.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n")
 
 
 # ------------------------------------------------------------------ snapshot
@@ -506,7 +506,7 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         return
     keys = list(dict.fromkeys(k for row in rows for k in row))
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=keys)
+        writer = csv.DictWriter(handle, fieldnames=keys, lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow(
