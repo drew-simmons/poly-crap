@@ -34,6 +34,79 @@ pub fn discover_reports(root: &Path) -> Vec<PathBuf> {
         .filter(|path| path.is_file())
         .collect()
 }
+/// Rewrite Go import paths to the files they name under `root`.
+///
+/// `go test -coverprofile` writes `example.com/m/cmd.go` for a file at the
+/// root of module `example.com/m`. Its only suffix in common with the source
+/// is the bare file name, which path matching rightly refuses to trust, so
+/// without this every file in a module's root package goes unmatched. The
+/// module path comes from each `go.mod` under `root`, or the nearest above it.
+#[must_use]
+pub fn resolve_go_imports(coverage: CoverageMap, root: &Path) -> CoverageMap {
+    if !coverage
+        .values()
+        .any(|file| file.basis == CoverageBasis::Statement)
+    {
+        return coverage;
+    }
+    let modules = go_modules(root);
+    let mut resolved = CoverageMap::with_capacity(coverage.len());
+    for (path, file) in coverage {
+        let key = resolve_import(&path, &modules).unwrap_or(path);
+        resolved.entry(key).or_insert(file);
+    }
+    resolved
+}
+
+/// Each declared module path with its directory, relative to `root` when it
+/// lies inside, longest module path first so nested modules win.
+fn go_modules(root: &Path) -> Vec<(String, PathBuf)> {
+    let canonical_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let mut modules: Vec<_> = go_mod_files(root, &canonical_root)
+        .filter_map(|go_mod| {
+            let module = module_path(&std::fs::read_to_string(&go_mod).ok()?)?;
+            let directory = go_mod.parent()?.canonicalize().ok()?;
+            let relative = directory
+                .strip_prefix(&canonical_root)
+                .map_or(directory.clone(), |inside| root.join(inside));
+            Some((module, relative))
+        })
+        .collect();
+    modules.sort_by_key(|(module, _)| std::cmp::Reverse(module.len()));
+    modules
+}
+
+fn go_mod_files(root: &Path, canonical_root: &Path) -> impl Iterator<Item = PathBuf> {
+    let nested = ignore::WalkBuilder::new(root)
+        .standard_filters(true)
+        .build()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_name() == "go.mod")
+        .map(ignore::DirEntry::into_path);
+    let above = canonical_root
+        .ancestors()
+        .skip(1)
+        .map(|directory| directory.join("go.mod"))
+        .find(|go_mod| go_mod.is_file());
+    nested.chain(above)
+}
+
+fn module_path(go_mod: &str) -> Option<String> {
+    go_mod
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("module "))
+        .map(|module| module.trim().trim_matches('"').to_string())
+        .filter(|module| !module.is_empty())
+}
+
+fn resolve_import(path: &Path, modules: &[(String, PathBuf)]) -> Option<PathBuf> {
+    let import = path.to_str()?;
+    modules.iter().find_map(|(module, directory)| {
+        let rest = import.strip_prefix(module.as_str())?.strip_prefix('/')?;
+        Some(directory.join(rest))
+    })
+}
+
 type CoverageDetector = fn(&str) -> bool;
 type CoverageParser = fn(&str) -> Result<CoverageMap>;
 
@@ -562,6 +635,49 @@ fn portable_path(value: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn module_path_reads_the_module_directive() {
+        assert_eq!(
+            module_path("// c\nmodule example.com/m\n\ngo 1.22\n").as_deref(),
+            Some("example.com/m")
+        );
+        assert_eq!(
+            module_path("module \"example.com/q\"\n").as_deref(),
+            Some("example.com/q")
+        );
+        assert_eq!(module_path("go 1.22\n"), None);
+    }
+
+    #[test]
+    fn go_import_paths_resolve_to_files_under_their_module() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("go.mod"), "module example.com/m\n").unwrap();
+        std::fs::create_dir_all(dir.path().join("tools")).unwrap();
+        std::fs::write(
+            dir.path().join("tools/go.mod"),
+            "module example.com/m/tools\n",
+        )
+        .unwrap();
+        let root = dir.path();
+        let coverage = parse_go(
+            "mode: set\nexample.com/m/cmd.go:1.1,2.2 1 1\nexample.com/m/tools/gen.go:1.1,2.2 1 0\nother.org/x/y.go:1.1,2.2 1 1\n",
+        )
+        .unwrap();
+        let resolved = resolve_go_imports(coverage, root);
+        assert!(resolved.contains_key(&root.join("cmd.go")));
+        assert!(resolved.contains_key(&root.join("tools/gen.go")));
+        assert!(resolved.contains_key(Path::new("other.org/x/y.go")));
+    }
+
+    #[test]
+    fn line_based_reports_are_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("go.mod"), "module example.com/m\n").unwrap();
+        let coverage = parse_lcov("SF:example.com/m/a.py\nDA:1,1\nend_of_record\n").unwrap();
+        let resolved = resolve_go_imports(coverage, dir.path());
+        assert!(resolved.contains_key(Path::new("example.com/m/a.py")));
+    }
     use std::path::Path;
 
     #[test]

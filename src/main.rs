@@ -9,7 +9,7 @@ use poly_crap::report::{self, OutputFormat, Presentation, SortOrder};
 use poly_crap::style::{self, ColorMode, Theme};
 use poly_crap::{
     Analysis, analyze_paths, analyze_tree, discover_reports, merge, merge_selected,
-    parse_coverage_files,
+    parse_coverage_files, resolve_go_imports,
 };
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -93,6 +93,11 @@ struct Cli {
     /// Git revision used to limit analysis to changed functions.
     #[arg(long, value_name = "REV", conflicts_with = "baseline")]
     diff_base: Option<String>,
+
+    /// Read `.poly-crap.toml` as committed at this Git revision instead of
+    /// from the working tree, so a change cannot loosen its own gate.
+    #[arg(long, value_name = "REV")]
+    config_ref: Option<String>,
 
     /// Exit 1 when a CRAP score rises from the baseline.
     #[arg(long, requires = "baseline")]
@@ -191,7 +196,7 @@ fn collect_entries(cli: &Cli, config: &EffectiveConfig) -> Result<Collected> {
     let (analysis, diff) = analyze_sources(cli, config)?;
     warn_diagnostics(&analysis, stderr);
     warn_stale_coverage(&config.coverage, &analysis, stderr);
-    let merged = merge_sources(analysis, config, diff.is_some(), stderr)?;
+    let merged = merge_sources(analysis, config, &cli.path, diff.is_some(), stderr)?;
     let entries = gate_entries(merged.entries, &cli.path, config)?;
     Ok(Collected {
         entries,
@@ -201,7 +206,7 @@ fn collect_entries(cli: &Cli, config: &EffectiveConfig) -> Result<Collected> {
 }
 
 fn effective_config(cli: &Cli) -> Result<EffectiveConfig> {
-    let file_config = config::load(&cli.path)?;
+    let file_config = load_file_config(cli)?;
     let overrides = Overrides {
         languages: cli.language.clone(),
         coverage: cli.coverage.clone(),
@@ -223,6 +228,21 @@ fn effective_config(cli: &Cli) -> Result<EffectiveConfig> {
     let mut effective = EffectiveConfig::new(file_config, overrides);
     discover_missing_coverage(cli, &mut effective);
     Ok(effective)
+}
+
+fn load_file_config(cli: &Cli) -> Result<config::Config> {
+    match &cli.config_ref {
+        Some(revision) => committed_config(&cli.path, revision),
+        None => config::load(&cli.path),
+    }
+}
+
+fn committed_config(path: &Path, revision: &str) -> Result<config::Config> {
+    let origin = format!(".poly-crap.toml at {revision}");
+    git_diff::config_at(path, revision)?.map_or_else(
+        || Ok(config::Config::default()),
+        |raw| config::parse(&raw, &origin),
+    )
 }
 
 /// Fill in default-location reports when the CLI and the config name none.
@@ -371,10 +391,11 @@ fn modification_time(path: &Path) -> Option<SystemTime> {
 fn merge_sources(
     analysis: Analysis,
     config: &EffectiveConfig,
+    root: &Path,
     selected: bool,
     theme: Theme,
 ) -> Result<poly_crap::MergeResult> {
-    let coverage = parse_coverage_files(&config.coverage)?;
+    let coverage = resolve_go_imports(parse_coverage_files(&config.coverage)?, root);
     let merged = merge_for_scope(analysis, &coverage, config, selected);
     warn_coverage_scope(&merged, theme);
     Ok(merged)

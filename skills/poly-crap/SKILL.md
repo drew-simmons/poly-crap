@@ -13,7 +13,7 @@ repository you are standing in, never from where the script is installed:
 
 | Mode | When | Subcommands |
 | --- | --- | --- |
-| **scan** | any repository | `check` `scan` `baseline` `install` `self-install` |
+| **scan** | any repository | `check` `scan` `hook` `baseline` `install` `self-install` |
 | **dev** | inside a poly-crap source checkout | the above plus `build` `fixture` `smoke` `dev-run` |
 
 Dev mode requires a `Cargo.toml` whose package is named `poly-crap` **and** a
@@ -169,6 +169,44 @@ Verified gate behaviour in a repo with one over-threshold function:
 exit 1: gate failed — a function is over the threshold, or a score regressed
 ```
 
+### Gate a coding agent with a Stop hook
+
+`hook` turns the scan into a Claude Code Stop hook. When Claude tries to
+finish with a changed function over the threshold, the hook exits 2 and hands
+Claude the table of failing functions and their uncovered lines, plus why it
+matters and how to fix it.
+
+```json .claude/settings.json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .claude/skills/poly-crap/scripts/poly_crap.py hook --coverage-cmd 'cargo llvm-cov --lcov --output-path coverage.lcov'",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- The diff and the config both come from `--base`, which defaults to
+  `origin/HEAD` and falls back to `main`. The hook passes `--config-ref`, so
+  editing `.poly-crap.toml` on the branch cannot loosen the gate.
+- `--coverage-cmd` refreshes coverage first. Without it the hook reads
+  whatever report is on disk, which may predate Claude's edits.
+- After two blocks in one session the hook lets the stop through, so a
+  function Claude cannot fix never traps the session.
+- A missing binary, a failed coverage command, or a poly-crap error (exit 2)
+  prints a note and lets the stop through. The hook gates code, not setup.
+- An older binary without `--config-ref` still works; the hook warns that the
+  working-tree config applies.
+- `POLY_CRAP_BIN` overrides which binary every subcommand runs.
+
 ### Track regressions against a baseline
 
 ```sh
@@ -191,8 +229,8 @@ python3 "$PC" smoke
 ```
 
 Builds the binary, generates a six-language fixture repo with hand-written
-coverage and real Git history, then runs 51 assertions across every mode the
-CLI has, ending in `51/51 checks passed`. Exit 1 if any check failed. Run this
+coverage and real Git history, then runs 60 assertions across every mode the
+CLI has, ending in `60/60 checks passed`. Exit 1 if any check failed. Run this
 after touching `src/analysis.rs`, `src/merge.rs`, `src/report.rs`,
 `src/baseline.rs`, `src/coverage.rs`, or `src/git_diff.rs`.
 
@@ -211,6 +249,7 @@ never whatever is on PATH.
 | 8 | `--baseline` regression detection | `src/baseline.rs` |
 | 9 | Exit codes 0/1/2 and rejected flag pairs | `src/main.rs` |
 | 10 | Coverage auto-discovery and `--no-auto-coverage` | `src/coverage.rs`, `src/main.rs` |
+| 11 | Stop `hook` blocks, explains, lets go after two blocks; `--config-ref` | `poly_crap.py`, `src/git_diff.rs` |
 
 Scenario 1 pins exact complexity numbers — python `risky` 9.0, java 8.0, the
 other four 7.0 — so a change to the tree-sitter decision rules shows up as a

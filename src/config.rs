@@ -213,7 +213,12 @@ fn config_start(start: &Path) -> &Path {
 fn read_config(path: &Path) -> Result<Config> {
     let raw =
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    toml::from_str(&raw).with_context(|| format!("parsing {}", path.display()))
+    parse(&raw, &path.display().to_string())
+}
+
+/// Parse `.poly-crap.toml` contents; `origin` names the source in errors.
+pub fn parse(raw: &str, origin: &str) -> Result<Config> {
+    toml::from_str(raw).with_context(|| format!("parsing {origin}"))
 }
 
 #[cfg(test)]
@@ -222,8 +227,9 @@ mod tests {
 
     #[test]
     fn rejects_unknown_keys() {
-        let error = toml::from_str::<Config>("typo = true").unwrap_err();
-        assert!(error.to_string().contains("unknown field"));
+        let error = parse("typo = true", "main:.poly-crap.toml").unwrap_err();
+        assert!(format!("{error:#}").contains("parsing main:.poly-crap.toml"));
+        assert!(format!("{error:#}").contains("unknown field"));
     }
 
     #[test]

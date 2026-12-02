@@ -1,0 +1,850 @@
+{
+ "axios": {
+  "all": {
+   "buggy": 113,
+   "ci": {
+    "complexity.auc": [
+     0.6534645819831966,
+     0.7742451095062662
+    ],
+    "complexity.recall_effort20": [
+     0.017387556221889054,
+     0.15306352270637985
+    ],
+    "complexity.recall_top10": [
+     0.16663223140495867,
+     0.2524271844660194
+    ],
+    "crap.auc": [
+     0.5573914872397171,
+     0.696206062015923
+    ],
+    "crap.recall_effort20": [
+     0.023995238095238097,
+     0.15790570175438595
+    ],
+    "crap.recall_top10": [
+     0.1308411214953271,
+     0.21743271221532087
+    ],
+    "crap_minus_loc.auc": [
+     -0.11657765556253925,
+     0.017296439233881862
+    ],
+    "crap_minus_loc.recall_effort20": [
+     0.0,
+     0.1091414141414141
+    ],
+    "crap_minus_loc.recall_top10": [
+     -0.05001050420168066,
+     0.04465291184041184
+    ],
+    "loc.auc": [
+     0.6093124029250551,
+     0.738374627869981
+    ],
+    "loc.recall_effort20": [
+     0.0,
+     0.07501179245283017
+    ],
+    "loc.recall_top10": [
+     0.13043478260869565,
+     0.22330355298492047
+    ],
+    "random.auc": [
+     0.4170671004009688,
+     0.5610096971698512
+    ],
+    "random.recall_effort20": [
+     0.14909844054580895,
+     0.32744450892209487
+    ],
+    "random.recall_top10": [
+     0.06795705117656738,
+     0.16103914447134782
+    ],
+    "uncovered.auc": [
+     0.30238314018668816,
+     0.42680369575715216
+    ],
+    "uncovered.recall_effort20": [
+     0.04806547619047619,
+     0.1626231238273921
+    ],
+    "uncovered.recall_top10": [
+     0.018177723177723176,
+     0.09483784893267651
+    ]
+   },
+   "functions": 285,
+   "partial_spearman_cc_given_loc": 0.2714942990276119,
+   "partial_spearman_crap_given_loc": 0.07663175781187449,
+   "point": {
+    "complexity": {
+     "auc": 0.7130067915208891,
+     "recall_effort20": 0.07079646017699115,
+     "recall_top10": 0.20353982300884957
+    },
+    "crap": {
+     "auc": 0.6256174109899156,
+     "recall_effort20": 0.07964601769911504,
+     "recall_top10": 0.17699115044247787
+    },
+    "loc": {
+     "auc": 0.6751131920148178,
+     "recall_effort20": 0.035398230088495575,
+     "recall_top10": 0.17699115044247787
+    },
+    "random": {
+     "auc": 0.4823523358715785,
+     "recall_effort20": 0.21238938053097345,
+     "recall_top10": 0.11504424778761062
+    },
+    "uncovered": {
+     "auc": 0.3621887219592509,
+     "recall_effort20": 0.07964601769911504,
+     "recall_top10": 0.061946902654867256
+    }
+   },
+   "thresholds": [
+    {
+     "base_rate": 0.39649122807017545,
+     "flagged_share": 0.38596491228070173,
+     "precision": 0.5,
+     "recall": 0.48672566371681414,
+     "threshold": 5.0
+    },
+    {
+     "base_rate": 0.39649122807017545,
+     "flagged_share": 0.23157894736842105,
+     "precision": 0.6060606060606061,
+     "recall": 0.35398230088495575,
+     "threshold": 8.0
+    },
+    {
+     "base_rate": 0.39649122807017545,
+     "flagged_share": 0.14035087719298245,
+     "precision": 0.675,
+     "recall": 0.23893805309734514,
+     "threshold": 15.0
+    },
+    {
+     "base_rate": 0.39649122807017545,
+     "flagged_share": 0.07368421052631578,
+     "precision": 0.6666666666666666,
+     "recall": 0.12389380530973451,
+     "threshold": 30.0
+    }
+   ]
+  },
+  "fix_commits": 159,
+  "fix_commits_touching_code": 121,
+  "head": "a1383048173f3f790a3ec5d35dccad653b241bd4",
+  "measured": {
+   "buggy": 112,
+   "ci": {
+    "complexity.auc": [
+     0.637496624645129,
+     0.7705062667863946
+    ],
+    "complexity.recall_effort20": [
+     0.0476078167115903,
+     0.1532413151364764
+    ],
+    "complexity.recall_top10": [
+     0.1651376146788991,
+     0.22585435962951128
+    ],
+    "crap.auc": [
+     0.5964696720473179,
+     0.738749888451129
+    ],
+    "crap.recall_effort20": [
+     0.07499415887850468,
+     0.18920083876980429
+    ],
+    "crap.recall_top10": [
+     0.14814814814814814,
+     0.21296296296296297
+    ],
+    "crap_minus_loc.auc": [
+     -0.0954966608649589,
+     0.0441688412374252
+    ],
+    "crap_minus_loc.recall_effort20": [
+     0.02654867256637168,
+     0.15002358490566037
+    ],
+    "crap_minus_loc.recall_top10": [
+     -0.039603960396039584,
+     0.03962192590226761
+    ],
+    "loc.auc": [
+     0.6250842249896262,
+     0.7674361055975489
+    ],
+    "loc.recall_effort20": [
+     0.025210084033613446,
+     0.07759099616858238
+    ],
+    "loc.recall_top10": [
+     0.1484302662037037,
+     0.21430240320427232
+    ],
+    "random.auc": [
+     0.3766290922124999,
+     0.5229051577841234
+    ],
+    "random.recall_effort20": [
+     0.125,
+     0.2719298245614035
+    ],
+    "random.recall_top10": [
+     0.045871559633027525,
+     0.125
+    ],
+    "uncovered.auc": [
+     0.4336348958521716,
+     0.5826190252199501
+    ],
+    "uncovered.recall_effort20": [
+     0.1147423887587822,
+     0.23586192109777016
+    ],
+    "uncovered.recall_top10": [
+     0.06140350877192982,
+     0.14141652372784447
+    ]
+   },
+   "functions": 221,
+   "partial_spearman_cc_given_loc": 0.24300334853673108,
+   "partial_spearman_crap_given_loc": 0.15198853892559575,
+   "point": {
+    "complexity": {
+     "auc": 0.7043741808650066,
+     "recall_effort20": 0.08035714285714286,
+     "recall_top10": 0.20535714285714285
+    },
+    "crap": {
+     "auc": 0.6705848623853211,
+     "recall_effort20": 0.10714285714285714,
+     "recall_top10": 0.1875
+    },
+    "loc": {
+     "auc": 0.6928653342070773,
+     "recall_effort20": 0.044642857142857144,
+     "recall_top10": 0.17857142857142858
+    },
+    "random": {
+     "auc": 0.4501146788990825,
+     "recall_effort20": 0.19642857142857142,
+     "recall_top10": 0.08928571428571429
+    },
+    "uncovered": {
+     "auc": 0.5067169069462648,
+     "recall_effort20": 0.19642857142857142,
+     "recall_top10": 0.08928571428571429
+    }
+   },
+   "thresholds": [
+    {
+     "base_rate": 0.5067873303167421,
+     "flagged_share": 0.36199095022624433,
+     "precision": 0.675,
+     "recall": 0.48214285714285715,
+     "threshold": 5.0
+    },
+    {
+     "base_rate": 0.5067873303167421,
+     "flagged_share": 0.2398190045248869,
+     "precision": 0.7358490566037735,
+     "recall": 0.3482142857142857,
+     "threshold": 8.0
+    },
+    {
+     "base_rate": 0.5067873303167421,
+     "flagged_share": 0.14027149321266968,
+     "precision": 0.8387096774193549,
+     "recall": 0.23214285714285715,
+     "threshold": 15.0
+    },
+    {
+     "base_rate": 0.5067873303167421,
+     "flagged_share": 0.06787330316742081,
+     "precision": 0.8666666666666667,
+     "recall": 0.11607142857142858,
+     "threshold": 30.0
+    }
+   ]
+  },
+  "snapshot": "8092aee7240220aa7913d163187b7fba8d9e5a51"
+ },
+ "chi": {
+  "dropped": "coverage failed",
+  "log_tail": "5/middleware.TestCompressor(0x44580bd5c908)\n\t$WORK/chi/tree/middleware/compress_test.go:50 +0x33c\ntesting.tRunner(0x44580bd5c908, 0x1010a1898)\n\t~/.local/share/mise/installs/go/1.27.4/src/testing/testing.go:2195 +0xc4\ncreated by testing.(*T).Run in goroutine 1\n\t~/.local/share/mise/installs/go/1.27.4/src/testing/testing.go:2260 +0x3b8\nFAIL\tgithub.com/go-chi/chi/v5/middleware\t0.368s\nFAIL\n\npoly-crap: error: parsing coverage file $WORK/chi/tree/coverage.out: Go coverage report contains no records"
+ },
+ "gson": {
+  "dropped": "coverage failed",
+  "log_tail": "/bin/sh: mvn: command not found\n"
+ },
+ "rich": {
+  "all": {
+   "buggy": 14,
+   "ci": {
+    "complexity.auc": [
+     0.5126593448162682,
+     0.8241800082281452
+    ],
+    "complexity.recall_effort20": [
+     0.0,
+     0.42857142857142855
+    ],
+    "complexity.recall_top10": [
+     0.07142857142857142,
+     0.5263157894736842
+    ],
+    "crap.auc": [
+     0.4724153790989701,
+     0.807256212938254
+    ],
+    "crap.recall_effort20": [
+     0.0,
+     0.41696428571428545
+    ],
+    "crap.recall_top10": [
+     0.058823529411764705,
+     0.5
+    ],
+    "crap_minus_loc.auc": [
+     -0.2831288868201867,
+     0.013495222929936115
+    ],
+    "crap_minus_loc.recall_effort20": [
+     -0.07692307692307693,
+     0.25
+    ],
+    "crap_minus_loc.recall_top10": [
+     -0.2779761904761905,
+     0.0714285714285714
+    ],
+    "loc.auc": [
+     0.6468659570863279,
+     0.8802205056663814
+    ],
+    "loc.recall_effort20": [
+     0.0,
+     0.3333333333333333
+    ],
+    "loc.recall_top10": [
+     0.1,
+     0.6153846153846154
+    ],
+    "random.auc": [
+     0.29912567815196217,
+     0.5806838944012536
+    ],
+    "random.recall_effort20": [
+     0.0,
+     0.22243589743589723
+    ],
+    "random.recall_top10": [
+     0.0,
+     0.22243589743589723
+    ],
+    "uncovered.auc": [
+     0.3832218173281072,
+     0.4094330956857024
+    ],
+    "uncovered.recall_effort20": [
+     0.0,
+     0.0
+    ],
+    "uncovered.recall_top10": [
+     0.0,
+     0.0
+    ]
+   },
+   "functions": 951,
+   "partial_spearman_cc_given_loc": -0.0023036752805204847,
+   "partial_spearman_crap_given_loc": -0.015330895651452346,
+   "point": {
+    "complexity": {
+     "auc": 0.6751410275956702,
+     "recall_effort20": 0.21428571428571427,
+     "recall_top10": 0.2857142857142857
+    },
+    "crap": {
+     "auc": 0.6443436499466382,
+     "recall_effort20": 0.21428571428571427,
+     "recall_top10": 0.2857142857142857
+    },
+    "loc": {
+     "auc": 0.7711541393505108,
+     "recall_effort20": 0.14285714285714285,
+     "recall_top10": 0.35714285714285715
+    },
+    "random": {
+     "auc": 0.44282665040402497,
+     "recall_effort20": 0.07142857142857142,
+     "recall_top10": 0.07142857142857142
+    },
+    "uncovered": {
+     "auc": 0.39701173959445035,
+     "recall_effort20": 0.0,
+     "recall_top10": 0.0
+    }
+   },
+   "thresholds": [
+    {
+     "base_rate": 0.014721345951629864,
+     "flagged_share": 0.1619348054679285,
+     "precision": 0.032467532467532464,
+     "recall": 0.35714285714285715,
+     "threshold": 5.0
+    },
+    {
+     "base_rate": 0.014721345951629864,
+     "flagged_share": 0.0914826498422713,
+     "precision": 0.034482758620689655,
+     "recall": 0.21428571428571427,
+     "threshold": 8.0
+    },
+    {
+     "base_rate": 0.014721345951629864,
+     "flagged_share": 0.035751840168243953,
+     "precision": 0.08823529411764706,
+     "recall": 0.21428571428571427,
+     "threshold": 15.0
+    },
+    {
+     "base_rate": 0.014721345951629864,
+     "flagged_share": 0.017875920084121977,
+     "precision": 0.058823529411764705,
+     "recall": 0.07142857142857142,
+     "threshold": 30.0
+    }
+   ]
+  },
+  "fix_commits": 18,
+  "fix_commits_touching_code": 12,
+  "head": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b",
+  "measured": {
+   "buggy": 14,
+   "ci": {
+    "complexity.auc": [
+     0.5059532093190571,
+     0.808926920626384
+    ],
+    "complexity.recall_effort20": [
+     0.0,
+     0.42857142857142855
+    ],
+    "complexity.recall_top10": [
+     0.058823529411764705,
+     0.5
+    ],
+    "crap.auc": [
+     0.487542408278778,
+     0.8009724631037072
+    ],
+    "crap.recall_effort20": [
+     0.0,
+     0.41696428571428545
+    ],
+    "crap.recall_top10": [
+     0.05131578947368428,
+     0.5
+    ],
+    "crap_minus_loc.auc": [
+     -0.2515289822700889,
+     0.036638181882773
+    ],
+    "crap_minus_loc.recall_effort20": [
+     -0.07142857142857142,
+     0.25
+    ],
+    "crap_minus_loc.recall_top10": [
+     -0.23076923076923073,
+     0.14285714285714285
+    ],
+    "loc.auc": [
+     0.6196208313346037,
+     0.8711427148201444
+    ],
+    "loc.recall_effort20": [
+     0.0,
+     0.35294117647058826
+    ],
+    "loc.recall_top10": [
+     0.08333333333333333,
+     0.5833333333333334
+    ],
+    "random.auc": [
+     0.3311027469177618,
+     0.6576864884274198
+    ],
+    "random.recall_effort20": [
+     0.0,
+     0.46153846153846156
+    ],
+    "random.recall_top10": [
+     0.0,
+     0.35714285714285715
+    ],
+    "uncovered.auc": [
+     0.42740022645015197,
+     0.449295435627081
+    ],
+    "uncovered.recall_effort20": [
+     0.0,
+     0.06678571428571417
+    ],
+    "uncovered.recall_top10": [
+     0.0,
+     0.0
+    ]
+   },
+   "functions": 862,
+   "partial_spearman_cc_given_loc": -0.0046329420411585385,
+   "partial_spearman_crap_given_loc": -0.016234859497058683,
+   "point": {
+    "complexity": {
+     "auc": 0.6628621967654986,
+     "recall_effort20": 0.21428571428571427,
+     "recall_top10": 0.2857142857142857
+    },
+    "crap": {
+     "auc": 0.6499326145552562,
+     "recall_effort20": 0.21428571428571427,
+     "recall_top10": 0.2857142857142857
+    },
+    "loc": {
+     "auc": 0.7563173854447439,
+     "recall_effort20": 0.14285714285714285,
+     "recall_top10": 0.2857142857142857
+    },
+    "random": {
+     "auc": 0.492671832884097,
+     "recall_effort20": 0.21428571428571427,
+     "recall_top10": 0.14285714285714285
+    },
+    "uncovered": {
+     "auc": 0.4386792452830189,
+     "recall_effort20": 0.0,
+     "recall_top10": 0.0
+    }
+   },
+   "thresholds": [
+    {
+     "base_rate": 0.016241299303944315,
+     "flagged_share": 0.16125290023201855,
+     "precision": 0.03597122302158273,
+     "recall": 0.35714285714285715,
+     "threshold": 5.0
+    },
+    {
+     "base_rate": 0.016241299303944315,
+     "flagged_share": 0.08932714617169374,
+     "precision": 0.03896103896103896,
+     "recall": 0.21428571428571427,
+     "threshold": 8.0
+    },
+    {
+     "base_rate": 0.016241299303944315,
+     "flagged_share": 0.030162412993039442,
+     "precision": 0.11538461538461539,
+     "recall": 0.21428571428571427,
+     "threshold": 15.0
+    },
+    {
+     "base_rate": 0.016241299303944315,
+     "flagged_share": 0.01160092807424594,
+     "precision": 0.1,
+     "recall": 0.07142857142857142,
+     "threshold": 30.0
+    }
+   ]
+  },
+  "snapshot": "4d6d631a3d2deddf8405522d4b8c976a6d35726c"
+ },
+ "ripgrep": {
+  "all": {
+   "buggy": 12,
+   "ci": {
+    "complexity.auc": [
+     0.5698766366186179,
+     0.8792960101975054
+    ],
+    "complexity.recall_effort20": [
+     0.06666666666666667,
+     0.5833333333333334
+    ],
+    "complexity.recall_top10": [
+     0.1,
+     0.6666666666666666
+    ],
+    "crap.auc": [
+     0.4558701419372291,
+     0.8121263000547391
+    ],
+    "crap.recall_effort20": [
+     0.0,
+     0.3001923076923075
+    ],
+    "crap.recall_top10": [
+     0.08317307692307693,
+     0.6252840909090907
+    ],
+    "crap_minus_loc.auc": [
+     -0.15568184830356838,
+     0.00265712241381383
+    ],
+    "crap_minus_loc.recall_effort20": [
+     -0.5714285714285714,
+     0.0
+    ],
+    "crap_minus_loc.recall_top10": [
+     -0.273051948051948,
+     0.0
+    ],
+    "loc.auc": [
+     0.5265113536792808,
+     0.878955379786925
+    ],
+    "loc.recall_effort20": [
+     0.08333333333333333,
+     0.6365259740259739
+    ],
+    "loc.recall_top10": [
+     0.125,
+     0.7272727272727273
+    ],
+    "random.auc": [
+     0.36451856466341226,
+     0.7321306718854439
+    ],
+    "random.recall_effort20": [
+     0.0,
+     0.5
+    ],
+    "random.recall_top10": [
+     0.0,
+     0.4
+    ],
+    "uncovered.auc": [
+     0.3021332150492772,
+     0.48782825514920336
+    ],
+    "uncovered.recall_effort20": [
+     0.0,
+     0.0
+    ],
+    "uncovered.recall_top10": [
+     0.0,
+     0.0
+    ]
+   },
+   "functions": 2170,
+   "partial_spearman_cc_given_loc": 0.05360006190487657,
+   "partial_spearman_crap_given_loc": 0.0067363916879868745,
+   "point": {
+    "complexity": {
+     "auc": 0.7339936669755945,
+     "recall_effort20": 0.25,
+     "recall_top10": 0.3333333333333333
+    },
+    "crap": {
+     "auc": 0.6462774173617547,
+     "recall_effort20": 0.08333333333333333,
+     "recall_top10": 0.3333333333333333
+    },
+    "loc": {
+     "auc": 0.7151683657707755,
+     "recall_effort20": 0.3333333333333333,
+     "recall_top10": 0.4166666666666667
+    },
+    "random": {
+     "auc": 0.5492354031510658,
+     "recall_effort20": 0.25,
+     "recall_top10": 0.16666666666666666
+    },
+    "uncovered": {
+     "auc": 0.389345844918134,
+     "recall_effort20": 0.0,
+     "recall_top10": 0.0
+    }
+   },
+   "thresholds": [
+    {
+     "base_rate": 0.005529953917050691,
+     "flagged_share": 0.13778801843317973,
+     "precision": 0.013377926421404682,
+     "recall": 0.3333333333333333,
+     "threshold": 5.0
+    },
+    {
+     "base_rate": 0.005529953917050691,
+     "flagged_share": 0.09078341013824885,
+     "precision": 0.02030456852791878,
+     "recall": 0.3333333333333333,
+     "threshold": 8.0
+    },
+    {
+     "base_rate": 0.005529953917050691,
+     "flagged_share": 0.04838709677419355,
+     "precision": 0.009523809523809525,
+     "recall": 0.08333333333333333,
+     "threshold": 15.0
+    },
+    {
+     "base_rate": 0.005529953917050691,
+     "flagged_share": 0.020737327188940093,
+     "precision": 0.0,
+     "recall": 0.0,
+     "threshold": 30.0
+    }
+   ]
+  },
+  "fix_commits": 7,
+  "fix_commits_touching_code": 3,
+  "head": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+  "measured": {
+   "buggy": 12,
+   "ci": {
+    "complexity.auc": [
+     0.5733282230838214,
+     0.879167103028004
+    ],
+    "complexity.recall_effort20": [
+     0.07692307692307693,
+     0.5837499999999997
+    ],
+    "complexity.recall_top10": [
+     0.09977272727272729,
+     0.6666666666666666
+    ],
+    "crap.auc": [
+     0.4565472526313708,
+     0.8171028905674484
+    ],
+    "crap.recall_effort20": [
+     0.0,
+     0.2857142857142857
+    ],
+    "crap.recall_top10": [
+     0.07692307692307693,
+     0.6153846153846154
+    ],
+    "crap_minus_loc.auc": [
+     -0.1568921332285515,
+     0.0044668163225584315
+    ],
+    "crap_minus_loc.recall_effort20": [
+     -0.5714285714285714,
+     0.0
+    ],
+    "crap_minus_loc.recall_top10": [
+     -0.3,
+     0.0
+    ],
+    "loc.auc": [
+     0.5388346464752949,
+     0.8839358249893908
+    ],
+    "loc.recall_effort20": [
+     0.08333333333333333,
+     0.6365259740259739
+    ],
+    "loc.recall_top10": [
+     0.13333333333333333,
+     0.7142857142857143
+    ],
+    "random.auc": [
+     0.3448582183062311,
+     0.6968085441413056
+    ],
+    "random.recall_effort20": [
+     0.06666666666666667,
+     0.5833333333333334
+    ],
+    "random.recall_top10": [
+     0.0,
+     0.5
+    ],
+    "uncovered.auc": [
+     0.3082098732747361,
+     0.4815226942370101
+    ],
+    "uncovered.recall_effort20": [
+     0.0,
+     0.0
+    ],
+    "uncovered.recall_top10": [
+     0.0,
+     0.0
+    ]
+   },
+   "functions": 2143,
+   "partial_spearman_cc_given_loc": 0.05356545763949411,
+   "partial_spearman_crap_given_loc": 0.007388414502965372,
+   "point": {
+    "complexity": {
+     "auc": 0.7339277334584701,
+     "recall_effort20": 0.3333333333333333,
+     "recall_top10": 0.3333333333333333
+    },
+    "crap": {
+     "auc": 0.6481307680275301,
+     "recall_effort20": 0.08333333333333333,
+     "recall_top10": 0.3333333333333333
+    },
+    "loc": {
+     "auc": 0.7161348349757547,
+     "recall_effort20": 0.3333333333333333,
+     "recall_top10": 0.4166666666666667
+    },
+    "random": {
+     "auc": 0.5156030032848429,
+     "recall_effort20": 0.3333333333333333,
+     "recall_top10": 0.25
+    },
+    "uncovered": {
+     "auc": 0.39427889879555755,
+     "recall_effort20": 0.0,
+     "recall_top10": 0.0
+    }
+   },
+   "thresholds": [
+    {
+     "base_rate": 0.0055996266915538965,
+     "flagged_share": 0.13625758282781147,
+     "precision": 0.0136986301369863,
+     "recall": 0.3333333333333333,
+     "threshold": 5.0
+    },
+    {
+     "base_rate": 0.0055996266915538965,
+     "flagged_share": 0.09006066262249184,
+     "precision": 0.02072538860103627,
+     "recall": 0.3333333333333333,
+     "threshold": 8.0
+    },
+    {
+     "base_rate": 0.0055996266915538965,
+     "flagged_share": 0.04713019132057863,
+     "precision": 0.009900990099009901,
+     "recall": 0.08333333333333333,
+     "threshold": 15.0
+    },
+    {
+     "base_rate": 0.0055996266915538965,
+     "flagged_share": 0.02053196453569762,
+     "precision": 0.0,
+     "recall": 0.0,
+     "threshold": 30.0
+    }
+   ]
+  },
+  "snapshot": "57c190d56eedac90c061a238b63dbfed434fee50"
+ }
+}

@@ -1,0 +1,114 @@
+---
+title: Agent loops
+description: Gate a coding agent's changes before it stops or pushes, and keep the gate out of the change's reach.
+---
+
+A coding agent needs checks it can run on its own, cheaply, before it hands
+work back. Poly-crap is one of the cheap ones: it reads a coverage report and
+scans in well under a second. It answers one question, which is whether the
+code this change touched is complex and untested.
+
+It does not prove the code is right. Pair it with checks that do: end-to-end
+tests, property tests, and review. Use poly-crap to decide where those
+stronger checks should go first.
+
+## What the score predicts
+
+The
+[adoption eval](https://github.com/drew-simmons/poly-crap/tree/main/bench/adoption)
+asked whether CRAP predicts where next year's bug fixes land in six public repos
+across Python, Rust, TypeScript, and JavaScript:
+
+- CRAP finds those functions well above chance, with a held-out AUC of 0.64
+  against 0.49 for random.
+- Plain lines of code do as well or better, with an AUC of 0.72. Treat CRAP
+  as a test-adequacy gate, not a bug predictor.
+- Coverage alone points the wrong way. Heavily used code gets both tests and
+  bug reports, so a high coverage number says little about risk.
+
+What the gate buys is a rule an agent can satisfy and a reviewer can trust.
+Every new branch of logic either gets a test or gets split up.
+
+## Stop hook
+
+The skill's `hook` subcommand runs as a Claude Code Stop hook. When Claude
+tries to finish and a changed function is over the threshold, the hook blocks
+the stop. It hands Claude the failing functions, their uncovered lines, and
+how to fix them:
+
+```json .claude/settings.json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .claude/skills/poly-crap/scripts/poly_crap.py hook --coverage-cmd 'cargo llvm-cov --lcov --output-path coverage.lcov'",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- `--coverage-cmd` refreshes coverage first, so the report matches Claude's
+  edits. Use your stack's command from
+  [Coverage reports](/coverage).
+- After two blocks in one session the hook lets the stop through, so a
+  function the agent cannot fix never traps it.
+- A missing binary, a failed coverage run, or a poly-crap error lets the stop
+  through with a note. The hook gates code, not setup.
+
+## Keep the gate out of the change's reach
+
+A gate that the change can edit is not a gate. An agent under pressure to
+finish can raise the threshold, add an allow entry, or regenerate the
+baseline, and all three live in the repository.
+
+- Read the config from the base branch with `--config-ref`. The hook does
+  this by default, and CI should too:
+
+  ```sh
+  poly-crap --diff-base origin/main --config-ref origin/main --fail-above
+  ```
+
+- Take the baseline from the base branch, not from the pull request:
+
+  ```sh
+  git show origin/main:poly-crap.json > "$RUNNER_TEMP/baseline.json"
+  poly-crap --baseline "$RUNNER_TEMP/baseline.json" --fail-regression
+  ```
+
+- Keep the hook command in `.claude/settings.json`, which your agent's
+  sandbox should not be able to write.
+
+## Coverage can be gamed
+
+A test that runs every line and asserts nothing passes the gate. Two checks
+close that gap:
+
+- Review the tests the agent added, not just the code.
+- Run mutation testing on the few functions with the highest scores:
+  `cargo mutants`, mutmut, or Stryker. A test that asserts nothing lets every
+  mutant live.
+
+## Why not an MCP server
+
+The
+[new MCP features](https://claude.com/resources/articles/skills-over-mcp-tasks-and-more)
+(skills over MCP, background tasks, and elicitation) suit work that is slow,
+remote, or needs a person's sign-off. Poly-crap is none of those:
+
+- The scan takes well under a second. Coverage took 3 to 12 seconds per repo
+  in the eval, so a background task saves nothing.
+- Loosening the gate is the one decision that needs sign-off.
+  `--config-ref` moves that decision into code review on the base branch,
+  where it already belongs.
+- A local CLI plus this skill works in any agent that can run a shell
+  command.
+
+Revisit this if coverage runs grow to minutes, or if you want one hosted
+setup shared across many clients.

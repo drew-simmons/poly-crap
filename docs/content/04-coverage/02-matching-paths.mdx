@@ -21,6 +21,12 @@ source file to a report entry in three steps:
    file the tests never ran, such as `pkg_a/util.py`, could borrow the coverage
    of `pkg_b/util.py`.
 
+Go cover profiles name files by import path, such as
+`example.com/tool/cmd.go`. Before matching, poly-crap reads the `module` line
+of each `go.mod` under `--path`, or the nearest one above it, and rewrites
+those paths to the files on disk. Without that, a file in a module's root
+package shares only its bare name with the report and would never match.
+
 A suffix shared by two report entries matches neither. Poly-crap warns on
 stderr when source files and report entries do not line up, and the
 `Coverage scope` line at the end of the report counts both sides. A report

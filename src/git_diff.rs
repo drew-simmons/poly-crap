@@ -40,10 +40,50 @@ pub fn discover(root: &Path, requested_base: &str) -> Result<GitDiff> {
 
 fn discover_validated(root: &Path, requested_base: &str) -> Result<GitDiff> {
     let (repository, relative_root) = repository_scope(root)?;
-    let base_commit = resolve_commit(&repository, requested_base)?;
+    let base_commit = resolve_commit(&repository, requested_base, "Git diff base")?;
     let merge_base = resolve_merge_base(&repository, &base_commit)?;
     let files = collect_changed_files(&repository, &merge_base, &relative_root)?;
     Ok(GitDiff { merge_base, files })
+}
+
+/// The `.poly-crap.toml` committed at `revision`, searched upward from the
+/// analysis root to the repository root, as `config::load` searches the
+/// working tree. `None` means no directory on that path had one.
+pub fn config_at(root: &Path, revision: &str) -> Result<Option<String>> {
+    if revision.starts_with('-') {
+        bail!("--config-ref cannot start with '-': {revision}");
+    }
+    let (repository, relative_root) = repository_scope(root)?;
+    let commit = resolve_commit(&repository, revision, "--config-ref")?;
+    for directory in relative_root.ancestors() {
+        let candidate = directory.join(CONFIG_FILE);
+        if let Some(raw) = committed_file(&repository, &commit, &candidate)? {
+            return Ok(Some(raw));
+        }
+    }
+    Ok(None)
+}
+
+const CONFIG_FILE: &str = ".poly-crap.toml";
+
+/// A blob's text at `commit`. The commit is already verified, so a failed
+/// lookup means the path holds no file there.
+fn committed_file(repository: &Path, commit: &str, path: &Path) -> Result<Option<String>> {
+    let object = format!("{commit}:{}", path.to_string_lossy().replace('\\', "/"));
+    let output = run_git(
+        repository,
+        [
+            OsStr::new("cat-file"),
+            OsStr::new("blob"),
+            OsStr::new(&object),
+        ],
+    )?;
+    if !output.status.success() {
+        return Ok(None);
+    }
+    String::from_utf8(output.stdout)
+        .map(Some)
+        .with_context(|| format!("reading {object}"))
 }
 
 fn validate_requested_base(requested_base: &str) -> Result<()> {
@@ -253,7 +293,7 @@ fn repository_root(root: &Path) -> Result<PathBuf> {
         .with_context(|| format!("resolving Git repository root {}", path.display()))
 }
 
-fn resolve_commit(repository: &Path, requested: &str) -> Result<String> {
+fn resolve_commit(repository: &Path, requested: &str, role: &str) -> Result<String> {
     let revision = format!("{requested}^{{commit}}");
     let output = run_git(
         repository,
@@ -264,7 +304,7 @@ fn resolve_commit(repository: &Path, requested: &str) -> Result<String> {
         ],
     )?;
     if !output.status.success() {
-        bail!("invalid Git diff base '{requested}': {}", stderr(&output));
+        bail!("invalid {role} '{requested}': {}", stderr(&output));
     }
     ascii_output(&output.stdout, "resolved Git revision")
 }

@@ -10,5 +10,6 @@ description: What exit codes 0, 1, and 2 mean, and when a parse failure fails th
 | `2` | Usage, input, parsing, coverage, or output failed. |
 
 Without a gate flag, poly-crap always exits `0`, however bad the scores. A
-source file with a syntax error produces a warning and is skipped; the run
+source file with a syntax error produces a warning: the functions outside the
+error are still scored, and the file is skipped only when none are. The run
 fails only when candidate files exist and none of them parse.

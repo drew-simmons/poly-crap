@@ -16,10 +16,13 @@ Linux archives, checksums, and shell installer for each release tag.
 
 2. Add that token as the repository Actions secret `RELEASE_PLEASE_TOKEN`.
    Release builds do not need this token.
+
 3. In **Settings → Actions → General**, enable **Allow GitHub Actions to create
    and approve pull requests**. The `GITHUB_TOKEN` fallback requires it.
+
 4. Create a crates.io API token and add it as the repository Actions secret
    `CARGO_REGISTRY_TOKEN`.
+
 5. In **Settings → General → Pull Requests**:
 
    - Disable merge commits.
@@ -39,7 +42,7 @@ Linux archives, checksums, and shell installer for each release tag.
      - `Validate PR title`
      - `Format, lint, and package`
      - `Test (ubuntu-24.04)`
-     - `Test (macos-14)`
+     - `Test (macos-15)`
      - `plan`
 
 > [!IMPORTANT]
