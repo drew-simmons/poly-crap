@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/drew-simmons/poly-crap/compare/v0.8.2...v0.9.0) (2026-12-02)
+
+
+### Features
+
+* gate agent loops with --config-ref and a Stop hook, and fix scan gaps an adoption eval found ([#73](https://github.com/drew-simmons/poly-crap/issues/73)) ([62af444](https://github.com/drew-simmons/poly-crap/commit/62af444059417733fab53fdb18889386645e844a))
+
 ## [0.8.2](https://github.com/drew-simmons/poly-crap/compare/v0.8.1...v0.8.2) (2026-10-05)
 
 
